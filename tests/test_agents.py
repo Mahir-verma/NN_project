@@ -136,3 +136,18 @@ def test_llm_client_waits_for_the_free_limit_then_gives_a_clear_reason(monkeypat
     with pytest.raises(llm.LLMError, match="free limit reached.*3600 s.*rate_limit_exceeded") as e:
         llm.ask_json("groq", "s", "u", max_wait=30)
     assert "gsk_" not in str(e.value)
+
+
+def test_verifier_accepts_typographic_text_but_still_catches_wrong_facts(case):
+    df, incidents = case
+    inc = incidents[0]
+    base = {"verdict": "likely_attack", "reason": "The password was guessed."}
+
+    def problems(sentence, target="priya"):
+        rep = agents.tidy_report(base | {"what_happened": [sentence], "actions": [{"action": "REQUIRE_MFA", "target": target, "reason": "Targeted."}]})
+        return [c["problem"] for c in check_report(rep, build_facts(inc), [], inc) if not c["ok"]]
+    assert not problems("On 2026\u201111\u201105, \u2018priya\u2019 was attacked and 404 errors were seen.", "'priya'")
+    assert problems("On 2026\u201111\u201109 it began.")               # wrong date, fancy dashes
+    assert problems("There were 404 failed logins.")                     # 404 used as a made-up count
+    assert problems("The account \u2018bob_fake\u2019 was used.")
+    assert problems("It happened.", "'admin'")                           # account outside this incident

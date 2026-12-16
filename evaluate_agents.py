@@ -36,15 +36,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", default="offline", choices=["offline", *llm.PROVIDERS])
     ap.add_argument("--weeks", type=int, default=10)
+    ap.add_argument("--first-seed", type=int, default=300, help="first test week")
     ap.add_argument("--incidents", type=int, default=0, help="stop after this many incidents, spread over the week (0 = all)")
     args = ap.parse_args()
     if args.provider != "offline":
         agents.TIME_LIMIT_S = 300       # the test may wait for the free plan; the app itself keeps its 90 s limit
-    reasons, rejected = {}, {}
+    reasons, rejected, refusals = {}, {}, {}
     n = done = llm_written = tools_ok = tools_bad = over = 0
     verdicts = {"attack": {}, "benign": {}}
     caught = {k: [0, 0] for k in FAULTS}
-    for seed in range(300, 300 + args.weeks):
+    for seed in range(args.first_seed, args.first_seed + args.weeks):
         raw, truth, _ = generate_hard(seed, standard_attacks=True)
         df = load_logs(raw)
         _, incidents = run_pipeline(df, detector="hybrid")
@@ -57,9 +58,12 @@ def main():
             n += 1
             for note in r["notes"]:
                 reasons[note] = reasons.get(note, 0) + 1
-            for problem in r["rejected_first_draft"]:
+            for problem in r["rejected_first_draft"] + r["rejected_second_draft"]:
                 rejected[problem[:120]] = rejected.get(problem[:120], 0) + 1
             if args.provider != "offline":
+                for t in r["trace"]:
+                    if t["action"] == "tool refused":
+                        refusals[t["detail"]["reason"]] = refusals.get(t["detail"]["reason"], 0) + 1
                 print(f"{inc['incident_id']}: report by {r['engine']}, {r['verdict']}, {r['seconds']} s", flush=True)
             done += r["verified"]
             llm_written += r["engine"] != "offline"
@@ -74,10 +78,10 @@ def main():
                 plant(rep, inc)
                 caught[name][1] += 1
                 caught[name][0] += any(not c["ok"] for c in check_report(rep, build_facts(inc), r["evidence"], inc))
-    out = {"provider": args.provider, "test_weeks": args.weeks, "incidents": n, "reports_completed_and_verified": f"{done}/{n}",
+    out = {"provider": args.provider, "first_seed": args.first_seed, "test_weeks": args.weeks, "incidents": n, "reports_completed_and_verified": f"{done}/{n}",
            "reports_written_by_llm": f"{llm_written}/{n}", "tool_calls_valid": f"{tools_ok}/{tools_ok + tools_bad}",
-           "average_tools_per_incident": round(tools_ok / n, 1), "runs_over_step_limit": over, "verdicts": verdicts,
-           "why_llm_was_not_used": reasons, "first_drafts_rejected_by_verifier": rejected,
+           "refused_tool_calls": refusals, "average_tools_per_incident": round(tools_ok / n, 1), "runs_over_step_limit": over, "verdicts": verdicts,
+           "why_llm_was_not_used": reasons, "drafts_rejected_by_verifier": rejected,
            "planted_faults_caught": {k: f"{a}/{b}" for k, (a, b) in caught.items()}}
     os.makedirs("results", exist_ok=True)
     with open(f"results/agents_{args.provider}.json", "w") as f:

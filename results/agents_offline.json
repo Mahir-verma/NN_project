@@ -1,10 +1,12 @@
 {
  "provider": "offline",
+ "first_seed": 300,
  "test_weeks": 10,
  "incidents": 200,
  "reports_completed_and_verified": "200/200",
  "reports_written_by_llm": "0/200",
  "tool_calls_valid": "555/555",
+ "refused_tool_calls": {},
  "average_tools_per_incident": 2.8,
  "runs_over_step_limit": 0,
  "verdicts": {
@@ -18,7 +20,7 @@
   }
  },
  "why_llm_was_not_used": {},
- "first_drafts_rejected_by_verifier": {},
+ "drafts_rejected_by_verifier": {},
  "planted_faults_caught": {
   "invented address": "200/200",
   "invented account": "200/200",

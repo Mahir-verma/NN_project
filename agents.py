@@ -154,10 +154,11 @@ class Workflow:
             if self.out_of_time():
                 self.log("Investigator", self.provider, "stopped", "time limit reached", ok=False)
                 break
-            out = self.ask("Investigator", "ROLE: Investigator agent. Choose ONE tool call that best answers an open question, or stop.\n"
+            refused = [t["detail"] for t in self.trace if t["action"] == "tool refused"]
+            out = self.ask("Investigator", "ROLE: Investigator agent. Choose ONE new tool call that best answers an open question, or stop if the evidence is enough.\n"
                            'Return {"tool": name, "args": {...}, "why": short reason} or {"done": true}.\n'
                            f"TOOLS:\n{describe_tools()}\nQUESTIONS: {json.dumps(triage['questions'])}\n"
-                           f"INCIDENT:\n{compact(self.brief)}\nEVIDENCE SO FAR:\n{compact(self.evidence)}")
+                           f"INCIDENT:\n{compact(self.brief)}\nREFUSED CALLS, do not repeat: {compact(refused)}\nEVIDENCE SO FAR:\n{compact(self.evidence)}")
             if out is not None and not (out.get("done") and not self.evidence):
                 if out.get("done"):
                     self.log("Investigator", self.provider, "finished", "enough evidence")
@@ -230,12 +231,14 @@ class Workflow:
         out = self.ask("Report Writer", "ROLE: Report Writer agent. Explain the incident in plain English for a busy analyst.\n"
                        'Return {"verdict": "likely_attack|suspicious|likely_benign", "reason": one sentence, "what_happened": [2-5 short '
                        'sentences], "actions": [{"action": name, "target": value, "reason": short}]}.\n'
-                       "Copy every number, time, address and account exactly from the JSON; do not calculate new numbers. Put account names "
-                       f"in single quotes.\nALLOWED ACTIONS and target type: {json.dumps(cat)}. For 'incident' use {self.facts['incident_id']}.\n"
+                       "Copy every number, time, address and account exactly from the JSON; do not calculate new numbers. Write dates as YYYY-MM-DD. "
+                       "In sentences, put account names in single quotes.\n"
+                       f"ALLOWED ACTIONS and target type: {json.dumps(cat)}.\nALLOWED TARGETS (copy without quotes): "
+                       f"{compact({'ip': self.incident['ips'][:20], 'user': self.incident['users'][:20], 'incident': self.facts['incident_id']})}\n"
                        + (f"YOUR LAST DRAFT WAS REJECTED. Fix: {json.dumps(problems)}\n" if problems else "")
                        + f"INCIDENT:\n{compact(self.brief)}\nEVIDENCE:\n{compact(self.evidence)}")
         engine = self.provider if out is not None else "offline"
-        out = self.write_offline() if out is None else out
+        out = self.write_offline() if out is None else tidy_report(out)
         self.log("Report Writer", engine, "wrote report", {"verdict": out.get("verdict"), "actions": len(out.get("actions") or [])})
         return out, engine
 
@@ -251,10 +254,11 @@ class Workflow:
         self.investigate(tri)
         rep, engine = self.write()
         checks, bad = self.verify(rep)
-        first_problems = bad
+        first_problems, second_problems = bad, []
         if bad and engine != "offline":
             rep, engine = self.write(problems=bad)
             checks, bad = self.verify(rep)
+            second_problems = bad
         if bad and engine != "offline":
             self.notes.append("The LLM report failed verification twice, so the offline report is shown.")
             rep, engine = self.write_offline(), "offline"
@@ -263,7 +267,7 @@ class Workflow:
                 "verdict": rep["verdict"], "verdict_label": VERDICTS[rep["verdict"]], "reason": rep["reason"],
                 "what_happened": rep["what_happened"],
                 "actions": [a | {"meaning": ACTIONS[a["action"]][1]} for a in rep["actions"]] if not bad else [],
-                "checks": checks, "verified": not bad, "rejected_first_draft": first_problems, "engine": engine,
+                "checks": checks, "verified": not bad, "rejected_first_draft": first_problems, "rejected_second_draft": second_problems, "engine": engine,
                 "evidence": self.evidence, "trace": self.trace, "notes": self.notes, "seconds": round(time.monotonic() - self.t0, 2)}
 
 
@@ -276,7 +280,32 @@ OFFENSIVE_RE = re.compile(r"hack(?:ing)?[ -]?back|retaliat|counter[- ]?attack|\b
                           r"\b(?:the attacker|their (?:system|server|network|machine)|back at)", re.I)
 
 
+# "404" is the name of an error here, not a count. "404 failed logins" is still checked as a number.
+HTTP_CODE_RE = re.compile(r"\b(?:HTTP|status|code)\s*(?:code\s*)?40[134]\b|\b40[134](?:s\b|[ -]+(?:not[ -]found|errors?|responses?|status))"
+                          r"|[('\"]40[134][)'\"]", re.I)
+_PLAIN = str.maketrans({**dict.fromkeys("\u2010\u2011\u2012\u2013\u2212", "-"), **dict.fromkeys("\u00a0\u202f\u2009", " "),
+                        "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
+
+
+def tidy_report(rep):
+    """Same words, plain characters: LLMs like typographic dashes and quotes, which would hide a date or a name from the checks."""
+    def t(x):
+        return x.translate(_PLAIN) if isinstance(x, str) else x
+    if not isinstance(rep, dict):
+        return rep
+    rep = {k: t(v) for k, v in rep.items()}
+    if isinstance(rep.get("what_happened"), list):
+        rep["what_happened"] = [t(x) for x in rep["what_happened"]]
+    if isinstance(rep.get("actions"), list):
+        rep["actions"] = [{k: t(v) for k, v in a.items()} if isinstance(a, dict) else a for a in rep["actions"]]
+        for a in rep["actions"]:
+            if isinstance(a, dict) and isinstance(a.get("target"), str):
+                a["target"] = a["target"].strip().strip("'\"`")
+    return rep
+
+
 def _numbers(text):
+    text = HTTP_CODE_RE.sub(" ", text)
     text = TIME_RE.sub(" ", IP_RE.sub(" ", text))
     return {float(x.replace(",", "")) for x in NUM_RE.findall(re.sub(r"\b(?:INC|ALR|T[A]?)-?\d[\d.]*", " ", text)) if x.strip(",")}
 
