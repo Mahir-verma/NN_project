@@ -3,7 +3,7 @@
 Neural Networks and Deep Learning Lab, Project 27 (Agentic AI).
 
 **Team:** [Name 1, roll no.] and [Name 2, roll no.]
-**Live app:** [add after deployment] | **API docs:** [add]/docs | **Demo video:** [add]
+**Live app:** https://cyber-log-ui.onrender.com | **API docs:** https://cyber-log-api.onrender.com/docs | **Demo video:** [add]
 
 A web application that reads security logs, finds suspicious behaviour with rules **and a neural network**,
 investigates each incident with **four AI agents**, and proposes defensive actions that a person must approve.
