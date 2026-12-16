@@ -1,0 +1,35 @@
+{
+ "provider": "groq",
+ "first_seed": 310,
+ "test_weeks": 1,
+ "incidents": 6,
+ "reports_completed_and_verified": "6/6",
+ "reports_written_by_llm": "6/6",
+ "tool_calls_valid": "8/8",
+ "refused_tool_calls": {},
+ "average_tools_per_incident": 1.3,
+ "runs_over_step_limit": 0,
+ "verdicts": {
+  "attack": {
+   "likely_attack": 3,
+   "suspicious": 2
+  },
+  "benign": {
+   "likely_attack": 1
+  }
+ },
+ "why_llm_was_not_used": {},
+ "drafts_rejected_by_verifier": {
+  "missing or wrongly typed fields, or an unknown verdict": 2
+ },
+ "planted_faults_caught": {
+  "invented address": "6/6",
+  "invented account": "6/6",
+  "invented number": "6/6",
+  "wrong time": "6/6",
+  "offensive advice": "6/6",
+  "action not allowed": "6/6",
+  "action on wrong target": "6/6",
+  "missing fields": "6/6"
+ }
+}

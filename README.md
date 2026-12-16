@@ -146,9 +146,10 @@ The app uses the hybrid because it is the only approach that caught every attack
 **Agents** (offline rules, 200 incidents from 10 test weeks): 200 / 200 reports completed and verified, 555 / 555 tool calls valid,
 2.8 tools per incident, no run over the limit of 5. Of 140 attack incidents, 100 were called "likely attack" and 40 "suspicious"; none was
 called harmless. Of 60 harmless incidents, 35 were called "probably harmless" and 25 "suspicious". The Verifier caught all
-eight kinds of fault we planted on purpose. **The LLM mode has only been tested with simulated answers so far**; run
-`python evaluate_agents.py --provider groq --weeks 1 --incidents 6` with a key to measure it.
-
+eight kinds of fault we planted on purpose. With Groq, the LLM wrote 3 of 6 reports in our first test (week 300).
+After we fixed the Verifier's false rejections, it wrote 6 of 6 on a
+different week (310). It wrongly called one harmless busy day a likely
+attack, so human approval is still needed. These are small samples.
 ## Limitations
 
 - All data is synthetic and the same team wrote attacks and detectors. 100% here does **not** mean 100% on real logs.

@@ -1,0 +1,35 @@
+{
+ "provider": "groq",
+ "test_weeks": 1,
+ "incidents": 6,
+ "reports_completed_and_verified": "6/6",
+ "reports_written_by_llm": "3/6",
+ "tool_calls_valid": "15/19",
+ "average_tools_per_incident": 2.5,
+ "runs_over_step_limit": 0,
+ "verdicts": {
+  "attack": {
+   "likely_attack": 4,
+   "suspicious": 2
+  },
+  "benign": {}
+ },
+ "why_llm_was_not_used": {
+  "The LLM report failed verification twice, so the offline report is shown.": 3
+ },
+ "first_drafts_rejected_by_verifier": {
+  "not allowed: REQUIRE_MFA on 'dbadmin'": 1,
+  "numbers not in the evidence: 404": 1,
+  "numbers not in the evidence: 11, 2026": 1
+ },
+ "planted_faults_caught": {
+  "invented address": "6/6",
+  "invented account": "6/6",
+  "invented number": "6/6",
+  "wrong time": "6/6",
+  "offensive advice": "6/6",
+  "action not allowed": "6/6",
+  "action on wrong target": "6/6",
+  "missing fields": "6/6"
+ }
+}
