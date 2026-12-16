@@ -2,7 +2,7 @@
 
 Neural Networks and Deep Learning Lab, Project 27 (Agentic AI).
 
-**Team:** [Name 1, roll no.] and [Name 2, roll no.]
+**Team:** Mahir Verma (MCO23379) and Vanshika (CO23368)
 **Live app:** https://cyber-log-ui.onrender.com | **API docs:** https://cyber-log-api.onrender.com/docs | **Demo video:** [add]
 
 A web application that reads security logs, finds suspicious behaviour with rules **and a neural network**,
@@ -176,7 +176,7 @@ eight kinds of fault we planted on purpose. **The LLM mode has only been tested 
 
 | Member | Contribution |
 |---|---|
-| [Name 1] | [fill in what you really did] |
-| [Name 2] | [fill in what you really did] |
+| Mahir Verma (MCO23379) | [fill in what you really did] |
+| Vanshika (CO23368) | [fill in what you really did] |
 
 An AI coding assistant (Claude) was used to write the code, tests and documents in this repository. [Add what you changed, tested and checked yourselves.]

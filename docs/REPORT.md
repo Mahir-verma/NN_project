@@ -1,6 +1,6 @@
 # Technical Report: Cybersecurity Log Analysis Assistant
 
-[Name 1, roll no.], [Name 2, roll no.] | Neural Networks and Deep Learning Lab | [Date]
+Mahir Verma (MCO23379), Vanshika (CO23368) | Neural Networks and Deep Learning Lab | [Date]
 
 ## 1. Problem
 
