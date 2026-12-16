@@ -71,7 +71,7 @@ with st.sidebar:
         with st.spinner("Analysing..."):
             data = (call("POST", "/analyze/demo", json=settings | {"dataset": dataset, "seed": int(seed)}) if source == "Demo logs"
                     else call("POST", "/analyze/upload", files={"file": (up.name, up.getvalue(), "text/csv")}, data={"settings": json.dumps(settings)}))
-        st.session_state.update(data=data, reports={})
+        st.session_state.update(data=data, reports={}, open_incident=None)
 
 data = st.session_state.get("data")
 if not data:
@@ -141,7 +141,10 @@ with tab_inv:
         with left:
             reports = st.session_state.setdefault("reports", {})
             label = {i["incident_id"]: f"{ICON[i['severity']]} {i['incident_id']} {'✓ ' if i['incident_id'] in reports else ''}· {i['title']}" for i in incidents}
-            iid = st.radio("Choose an incident (✓ = investigated)", list(label), format_func=label.get)
+            # Adding a tick changes the labels, and Streamlit then rebuilds the list: reopen the incident just investigated.
+            opened = st.session_state.get("open_incident")
+            iid = st.radio("Choose an incident (✓ = investigated)", list(label), format_func=label.get,
+                           index=list(label).index(opened) if opened in label else 0)
         inc = next(i for i in incidents if i["incident_id"] == iid)
         with right:
             st.markdown(f"#### {inc['title']}")
@@ -155,6 +158,7 @@ with tab_inv:
             if c2.button("Investigate with agents", type="primary", width="stretch"):
                 with st.spinner("Agents are working..."):
                     reports[iid] = call("POST", f"/analyses/{aid}/incidents/{iid}/investigate", json={"provider": prov})
+                st.session_state["open_incident"] = iid
                 st.rerun()
             if iid in reports:
                 show_report(reports[iid], iid)

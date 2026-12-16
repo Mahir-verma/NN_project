@@ -72,7 +72,7 @@ pip install -r requirements-train.txt    # PyTorch, scikit-learn, pytest
 python train_autoencoder.py              # train the network again (about 20 seconds)
 python compare_models.py                 # comparison tables -> results/comparison.json
 python evaluate_agents.py                # agent evaluation -> results/agents_offline.json
-python -m pytest                         # 50 tests
+python -m pytest                         # all tests
 ```
 
 ## Deploy (free, on Render)
