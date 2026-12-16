@@ -72,7 +72,7 @@ pip install -r requirements-train.txt    # PyTorch, scikit-learn, pytest
 python train_autoencoder.py              # train the network again (about 20 seconds)
 python compare_models.py                 # comparison tables -> results/comparison.json
 python evaluate_agents.py                # agent evaluation -> results/agents_offline.json
-python -m pytest                         # 48 tests
+python -m pytest                         # 49 tests
 ```
 
 ## Deploy (free, on Render)
@@ -147,7 +147,7 @@ The app uses the hybrid because it is the only approach that caught every attack
 2.8 tools per incident, no run over the limit of 5. Of 140 attack incidents, 100 were called "likely attack" and 40 "suspicious"; none was
 called harmless. Of 60 harmless incidents, 35 were called "probably harmless" and 25 "suspicious". The Verifier caught all
 eight kinds of fault we planted on purpose. **The LLM mode has only been tested with simulated answers so far**; run
-`python evaluate_agents.py --provider groq --weeks 1` with a key to measure it.
+`python evaluate_agents.py --provider groq --weeks 1 --incidents 6` with a key to measure it.
 
 ## Limitations
 

@@ -1,7 +1,8 @@
 """Evaluate the agent workflow (offline engine by default).
 
     python evaluate_agents.py                    # offline, seeds 300-309
-    python evaluate_agents.py --provider groq --weeks 1   # needs GROQ_API_KEY; about 5-8 LLM calls per incident
+    python evaluate_agents.py --provider groq --weeks 1 --incidents 6
+        # needs GROQ_API_KEY; about 5 LLM calls per incident. Waits when the free limit is reached, so it is slow.
 
 Measures: task completion, tool-use correctness, verdict quality against the labels, failure handling,
 and whether the Verifier catches faults that we plant on purpose in correct reports.
@@ -11,6 +12,7 @@ import copy
 import json
 import os
 
+import agents
 import llm
 from agents import MAX_TOOL_STEPS, check_report, investigate_incident
 from attack_variants import generate_hard
@@ -34,7 +36,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--provider", default="offline", choices=["offline", *llm.PROVIDERS])
     ap.add_argument("--weeks", type=int, default=10)
+    ap.add_argument("--incidents", type=int, default=0, help="stop after this many incidents, spread over the week (0 = all)")
     args = ap.parse_args()
+    if args.provider != "offline":
+        agents.TIME_LIMIT_S = 300       # the test may wait for the free plan; the app itself keeps its 90 s limit
+    reasons, rejected = {}, {}
     n = done = llm_written = tools_ok = tools_bad = over = 0
     verdicts = {"attack": {}, "benign": {}}
     caught = {k: [0, 0] for k in FAULTS}
@@ -43,9 +49,18 @@ def main():
         df = load_logs(raw)
         _, incidents = run_pipeline(df, detector="hybrid")
         attack_ids = set(truth["event_id"])
+        if args.incidents:
+            step = max(len(incidents) / args.incidents, 1)
+            incidents = [incidents[int(k * step)] for k in range(min(args.incidents, len(incidents)))]
         for inc in incidents:
             r = investigate_incident(df, inc, args.provider)
             n += 1
+            for note in r["notes"]:
+                reasons[note] = reasons.get(note, 0) + 1
+            for problem in r["rejected_first_draft"]:
+                rejected[problem[:120]] = rejected.get(problem[:120], 0) + 1
+            if args.provider != "offline":
+                print(f"{inc['incident_id']}: report by {r['engine']}, {r['verdict']}, {r['seconds']} s", flush=True)
             done += r["verified"]
             llm_written += r["engine"] != "offline"
             used = [t for t in r["trace"] if t["action"] == "tool used"]
@@ -62,6 +77,7 @@ def main():
     out = {"provider": args.provider, "test_weeks": args.weeks, "incidents": n, "reports_completed_and_verified": f"{done}/{n}",
            "reports_written_by_llm": f"{llm_written}/{n}", "tool_calls_valid": f"{tools_ok}/{tools_ok + tools_bad}",
            "average_tools_per_incident": round(tools_ok / n, 1), "runs_over_step_limit": over, "verdicts": verdicts,
+           "why_llm_was_not_used": reasons, "first_drafts_rejected_by_verifier": rejected,
            "planted_faults_caught": {k: f"{a}/{b}" for k, (a, b) in caught.items()}}
     os.makedirs("results", exist_ok=True)
     with open(f"results/agents_{args.provider}.json", "w") as f:

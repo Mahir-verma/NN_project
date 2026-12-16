@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 import httpx
 from dotenv import load_dotenv
@@ -52,7 +53,24 @@ def parse_json(text: str) -> dict:
     return obj
 
 
-def ask_json(provider: str, system: str, user: str, timeout: float = 30) -> dict:
+def _retry_after(r) -> float:
+    try:
+        return max(float(r.headers.get("retry-after", "")), 0.5)
+    except ValueError:
+        return 5.0
+
+
+def _error_code(r) -> str:
+    """Only the provider's short error code. The full message is never shown: it may quote the key."""
+    try:
+        code = r.json()["error"].get("code") or r.json()["error"].get("type") or ""
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return ""
+    return f", {code}" if isinstance(code, str) and re.fullmatch(r"[a-z_]{3,40}", code) else ""
+
+
+def ask_json(provider: str, system: str, user: str, timeout: float = 30, max_wait: float = 0) -> dict:
+    """max_wait: how many seconds in total we may wait when the free plan says 'too many requests'."""
     if provider not in PROVIDERS:
         raise LLMError(f"unknown provider '{provider}'")
     url, key_name, default_model = PROVIDERS[provider]
@@ -67,12 +85,26 @@ def ask_json(provider: str, system: str, user: str, timeout: float = 30) -> dict
         headers = {"Authorization": f"Bearer {key}"} if key else {}
         body = {"model": model, "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-    try:
-        r = httpx.post(url, headers=headers, json=body, timeout=timeout)
-    except httpx.HTTPError as exc:
-        raise LLMError(f"could not reach {provider} ({type(exc).__name__})") from None
-    if r.status_code != 200:
-        raise LLMError(f"{provider} answered with HTTP {r.status_code}")   # never echo the body: it may quote the key
+    if provider == "groq" and "gpt-oss" in model:
+        body["reasoning_effort"] = "low"        # short thinking: fewer tokens, so the free limit lasts longer
+    stop, bad_json_retry = time.monotonic() + max_wait, True
+    while True:
+        try:
+            r = httpx.post(url, headers=headers, json=body, timeout=timeout)
+        except httpx.HTTPError as exc:
+            raise LLMError(f"could not reach {provider} ({type(exc).__name__})") from None
+        if r.status_code == 429:
+            wait = _retry_after(r)
+            if time.monotonic() + wait > stop:
+                raise LLMError(f"{provider} free limit reached, try again in {wait:.0f} s (HTTP 429{_error_code(r)})")
+            time.sleep(wait)
+            continue
+        if r.status_code == 400 and bad_json_retry and "json_validate_failed" in _error_code(r):
+            bad_json_retry = False              # the model produced broken JSON; one more try
+            continue
+        if r.status_code != 200:
+            raise LLMError(f"{provider} answered with HTTP {r.status_code}{_error_code(r)}")
+        break
     try:
         data = r.json()
         text = ("".join(b.get("text", "") for b in data["content"]) if provider == "anthropic"

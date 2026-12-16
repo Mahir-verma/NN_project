@@ -44,10 +44,17 @@ SYSTEM = ("You are one agent in a DEFENSIVE security-log review. Use only the JS
           "scanning, accessing or retaliating against anyone. Reply with one JSON object and nothing else.")
 
 
+def compact(x) -> str:
+    return json.dumps(x, separators=(",", ":"))
+
+
 class Workflow:
     def __init__(self, df, incident, provider="offline"):
         self.df, self.incident, self.provider = df, incident, provider
         self.facts = build_facts(incident)
+        # Shorter copy for the LLM: alert descriptions already contain the details, and free plans count every token.
+        self.brief = {k: v for k, v in self.facts.items() if k != "alerts"} | {
+            "alerts": [{k: a[k] for k in ("rule", "severity", "description")} for a in self.facts["alerts"]]}
         self.trace, self.evidence, self.notes = [], [], []
         self.t0 = time.monotonic()
 
@@ -68,7 +75,7 @@ class Workflow:
             self.fallback(agent, "time limit reached")
             return None
         try:
-            return llm.ask_json(self.provider, SYSTEM, prompt, timeout=min(30, left))
+            return llm.ask_json(self.provider, SYSTEM, prompt, timeout=min(30, left), max_wait=left - 5)
         except llm.LLMError as exc:
             self.fallback(agent, str(exc))
             return None
@@ -82,7 +89,7 @@ class Workflow:
     def triage(self):
         out = self.ask("Triage", "ROLE: Triage agent. Decide urgency and what must be found out.\n"
                        'Return {"priority": "P1|P2|P3|P4", "questions": [2-4 short questions answerable from logs]}.\n'
-                       f"INCIDENT:\n{json.dumps(self.facts)}")
+                       f"INCIDENT:\n{compact(self.brief)}")
         engine = self.provider
         if out is not None and not (out.get("priority") in ("P1", "P2", "P3", "P4") and isinstance(out.get("questions"), list) and out["questions"]):
             self.fallback("Triage", "answer did not have the required fields")
@@ -150,7 +157,7 @@ class Workflow:
             out = self.ask("Investigator", "ROLE: Investigator agent. Choose ONE tool call that best answers an open question, or stop.\n"
                            'Return {"tool": name, "args": {...}, "why": short reason} or {"done": true}.\n'
                            f"TOOLS:\n{describe_tools()}\nQUESTIONS: {json.dumps(triage['questions'])}\n"
-                           f"INCIDENT:\n{json.dumps(self.facts)}\nEVIDENCE SO FAR:\n{json.dumps(self.evidence)}")
+                           f"INCIDENT:\n{compact(self.brief)}\nEVIDENCE SO FAR:\n{compact(self.evidence)}")
             if out is not None and not (out.get("done") and not self.evidence):
                 if out.get("done"):
                     self.log("Investigator", self.provider, "finished", "enough evidence")
@@ -226,7 +233,7 @@ class Workflow:
                        "Copy every number, time, address and account exactly from the JSON; do not calculate new numbers. Put account names "
                        f"in single quotes.\nALLOWED ACTIONS and target type: {json.dumps(cat)}. For 'incident' use {self.facts['incident_id']}.\n"
                        + (f"YOUR LAST DRAFT WAS REJECTED. Fix: {json.dumps(problems)}\n" if problems else "")
-                       + f"INCIDENT:\n{json.dumps(self.facts)}\nEVIDENCE:\n{json.dumps(self.evidence)}")
+                       + f"INCIDENT:\n{compact(self.brief)}\nEVIDENCE:\n{compact(self.evidence)}")
         engine = self.provider if out is not None else "offline"
         out = self.write_offline() if out is None else out
         self.log("Report Writer", engine, "wrote report", {"verdict": out.get("verdict"), "actions": len(out.get("actions") or [])})

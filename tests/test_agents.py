@@ -29,7 +29,7 @@ def fake(*answers):
     """An LLM that gives the listed answers in order, then repeats the last one."""
     answers = list(answers)
 
-    def ask(provider, system, user, timeout):
+    def ask(provider, system, user, timeout, max_wait=0):
         a = answers.pop(0) if len(answers) > 1 else answers[0]
         if isinstance(a, Exception):
             raise a
@@ -118,3 +118,21 @@ def test_llm_client_sends_the_right_request(monkeypatch):
     monkeypatch.setattr(llm.httpx, "post", lambda url, **kw: seen.update(url=url, **kw) or R())
     assert llm.ask_json("groq", "s", "u") == {"a": 1}
     assert "groq.com" in seen["url"] and seen["headers"]["Authorization"] == "Bearer k"
+
+
+def test_llm_client_waits_for_the_free_limit_then_gives_a_clear_reason(monkeypatch):
+    class R:
+        def __init__(self, code, wait="7"):
+            self.status_code, self.headers = code, {"retry-after": wait}
+        def json(self):
+            return ({"choices": [{"message": {"content": '{"a": 1}'}}]} if self.status_code == 200
+                    else {"error": {"code": "rate_limit_exceeded", "message": "secret key gsk_x"}})
+    slept, answers = [], [R(429), R(200)]
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    monkeypatch.setattr(llm.time, "sleep", slept.append)
+    monkeypatch.setattr(llm.httpx, "post", lambda url, **kw: answers.pop(0))
+    assert llm.ask_json("groq", "s", "u", max_wait=30) == {"a": 1} and slept == [7.0]
+    answers[:] = [R(429, "3600")]
+    with pytest.raises(llm.LLMError, match="free limit reached.*3600 s.*rate_limit_exceeded") as e:
+        llm.ask_json("groq", "s", "u", max_wait=30)
+    assert "gsk_" not in str(e.value)

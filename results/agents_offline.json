@@ -17,6 +17,8 @@
    "likely_benign": 35
   }
  },
+ "why_llm_was_not_used": {},
+ "first_drafts_rejected_by_verifier": {},
  "planted_faults_caught": {
   "invented address": "200/200",
   "invented account": "200/200",
