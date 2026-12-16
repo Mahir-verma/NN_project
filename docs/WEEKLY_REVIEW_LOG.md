@@ -100,3 +100,109 @@ Which attacks each detector caught (10 weeks each):
 5. **Reduce analyst noise**: group Low `likely_benign` incidents, add an allow-list for known VPN and egress addresses, and give `suspicious` verdicts a reason code.
 6. **Widen the test weeks.** Seeds 1-10 are only a small sample. Batches 2 onward (weeks 11-20 and so on) will show whether the miss in week 8 is a one-off or a rate of about 1 in 10 weeks.
 7. **Keep an eye on the cross-platform test failure** recorded for Week 4 (`test_time_limit` on Windows), so the final report covers both live and local QA.
+
+---
+
+## Batch 2 - Pipeline & Offline Agent QA Run, Seeds 11-20
+
+**Date:** 2026-12-16  **Branch:** `qa/testing-and-docs`
+
+Method, settings and limits are the same as Batch 1 (app's own FastAPI backend driven in-process, dataset `hard`, detector `hybrid`, alert level 1.0, offline agents, CI-like Python 3.13 environment without PyTorch). This is not a click-through of the live UI. Every incident was investigated, and ground truth comes from the synthetic generator. Timings are backend-only.
+
+**Live UI re-check:** at the start of this batch the live page was loaded once more in the cloud browser. It was still on the grey loading skeleton after more than a minute, with no sidebar and no **Analyse logs** button. Issue UI-1 therefore stays open.
+
+### Weekly results
+
+The key incident was `INC-001`, Critical, "Account takeover after password attack", in every week. Every other incident was investigated too.
+
+| Week / Seed | Detector | Logs / Alerts / Incidents (C/H/M/L) | Agent verdict & Verifier status | Observations |
+|---|---|---|---|---|
+| 11 | hybrid | 4,955 / 22 / 19 (1/7/8/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 19 verified. Verdicts: 10 attack, 6 suspicious, 3 benign. | 14/14 found, no missed events (0 FN). Event precision 0.873, the best of the batch. 5 false-alarm incidents, the fewest of the batch. INC-001 took 9 trace steps and 5 evidence items. |
+| 12 | hybrid | 4,641 / 24 / 21 (1/7/10/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 21 verified. Verdicts: 10 / 8 / 3. | 14/14 found. 7 false-alarm incidents. 3 large-transfer alerts, one of them a legitimate download. |
+| 13 | hybrid | 4,943 / 23 / 20 (1/7/9/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 20 verified. Verdicts: 10 / 7 / 3. | 14/14 found. 6 false-alarm incidents. A "busy day" was flagged by the neural network as Medium. |
+| 14 | hybrid | 4,672 / 25 / 21 (1/7/10/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 21 verified. Verdicts: 10 / 8 / 3. | 14/14 found. 7 false-alarm incidents. 9 neural-network alerts. |
+| 15 | hybrid | 4,769 / 27 / 22 (1/7/11/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 22 verified. Verdicts: 10 / 8 / **4**. | 14/14 found. Most alerts of the batch (27) and 10 neural-network alerts. 8 false-alarm incidents. One neural-network false alarm was called likely_benign (the 4th benign verdict). A "broken links" case produced one 10-event incident. INC-001 took 9 steps and 5 evidence items. |
+| 16 | hybrid | 4,906 / 23 / 20 (1/7/9/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 20 verified. Verdicts: 10 / 7 / 3. | 14/14 found. 6 false-alarm incidents. Lowest event recall of the batch (0.978, 8 FN) even though every attack was detected. |
+| 17 | hybrid | 4,816 / 22 / 20 (1/6/10/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 20 verified. Verdicts: 10 / 7 / 3. | 14/14 found. 6 false-alarm incidents. A "busy day" became one 15-event Medium incident. Event recall 0.984 (6 FN). |
+| 18 | hybrid | 4,910 / 24 / 21 (1/7/10/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 21 verified. Verdicts: 10 / 8 / 3. | 14/14 found, 0 FN. 7 false-alarm incidents. |
+| 19 | hybrid | 4,786 / 23 / 20 (1/7/9/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 20 verified. Verdicts: 10 / 7 / 3. | 14/14 found. 6 false-alarm incidents. Lowest event precision of the batch (0.797, 91 FP). A "busy day" became a 13-event Medium incident. |
+| 20 | hybrid | 4,528 / 25 / 23 (1/6/13/3) | INC-001 likely_attack, P1, 5 actions. Verifier 8/8. All 23 verified. Verdicts: 10 / **10** / 3. | 14/14 found. **Worst week for noise:** 9 false-alarm incidents (6 from the neural network, 3 of them from ordinary traffic), incident precision 0.609, 13 Medium incidents. Fewest logs of the batch but the most incidents. |
+
+Across all ten weeks: 207 incidents investigated, 207 verified, 0 first drafts rejected, 0 LLM fall-backs (all `offline` by design), no errors or HTTP failures. Analysing a week took 0.19-0.23 s. Investigating all of a week's incidents took 0.24-0.32 s.
+
+### Accuracy against ground truth
+
+| Week / Seed | Planted attacks found | Event TP / FP / FN | Event precision | Event recall | Alert precision | Incident precision (real / total) |
+|---|---|---|---|---|---|---|
+| 11 | 14 / 14 | 393 / 57 / 0 | 0.873 | 1.000 | 0.773 | 0.737 (14 / 19) |
+| 12 | 14 / 14 | 377 / 82 / 1 | 0.821 | 0.997 | 0.667 | 0.667 (14 / 21) |
+| 13 | 14 / 14 | 357 / 79 / 1 | 0.819 | 0.997 | 0.696 | 0.700 (14 / 20) |
+| 14 | 14 / 14 | 368 / 83 / 1 | 0.816 | 0.997 | 0.680 | 0.667 (14 / 21) |
+| 15 | 14 / 14 | 393 / 81 / 1 | 0.829 | 0.998 | 0.667 | 0.636 (14 / 22) |
+| 16 | 14 / 14 | 349 / 73 / 8 | 0.827 | 0.978 | 0.696 | 0.700 (14 / 20) |
+| 17 | 14 / 14 | 361 / 88 / 6 | 0.804 | 0.984 | 0.727 | 0.700 (14 / 20) |
+| 18 | 14 / 14 | 385 / 87 / 0 | 0.816 | 1.000 | 0.708 | 0.667 (14 / 21) |
+| 19 | 14 / 14 | 357 / 91 / 1 | 0.797 | 0.997 | 0.696 | 0.700 (14 / 20) |
+| 20 | 14 / 14 | 391 / 82 / 1 | 0.827 | 0.997 | 0.640 | 0.609 (14 / 23) |
+| **Batch** | **140 / 140** | mean precision 0.823 | | mean recall 0.995 | | 0.676 (140 / 207) |
+
+### Agent verdicts against ground truth (all 207 incidents)
+
+| Verdict | Incident touches a planted attack | Incident is a false alarm |
+|---|---|---|
+| likely_attack | 100 | **0** |
+| suspicious | 40 | 36 |
+| likely_benign | **0** | 31 |
+
+Which attacks each detector caught (10 weeks each): the rules caught ATK-01 to ATK-09 in every week (ATK-07 was also caught by the neural network in 2 weeks). The neural network alone caught the five disguised attacks EVA-01 to EVA-05 in every week, including **EVA-05 in 10/10 weeks** (it was missed in week 8 of Batch 1).
+
+### Batch Summary
+
+- **Detection was complete.** All 140 planted attacks were found. Event recall averaged 0.995 (Batch 1: 0.987) and event precision 0.823 (Batch 1: 0.834).
+- **Volume stayed in the same band as Batch 1.** Logs 4,528-4,955, alerts 22-27, incidents 19-23. Every week again had one Critical and three Low incidents. Week 15 (27 alerts) and week 20 (23 incidents) are the highest values seen in either batch.
+- **False alarms were again 67 of 207 incidents (32%)** and came from the same four groups: 30 Low off-hours admin logins (3 every week), 21 neural-network incidents, 10 High impossible-travel alerts (the same `simran` IN to NL login pair, 20 minutes apart, every week) and 6 High large-download alerts. All 6 large-download false alarms contain events from the generator's "big legitimate download" case (weeks 12, 13, 14, 15, 16 and 19).
+- **The neural-network false alarms are mostly look-alike cases.** 14 of the 21 contain events from a deliberate look-alike (busy day 8, big legitimate download 4, broken links 2). The other 7 come from ordinary traffic. Week 20 alone had 6 neural-network false alarms.
+- **The agents again never raised a false `likely_attack`.** All 100 `likely_attack` verdicts were real attacks and all 31 `likely_benign` verdicts were genuine false alarms. `suspicious` was used for 76 incidents and 36 of them (47%) were false alarms.
+- **Verifier behaviour was identical to Batch 1.** 207 of 207 reports passed 8/8 checks on the first draft, with no retries. This is expected in offline mode.
+- **Backend speed is not a concern** (under 0.35 s per week including all investigations).
+
+### Revisions / Issues Logged
+
+| ID | Severity | Finding | Evidence | Suggested follow-up |
+|---|---|---|---|---|
+| UI-1 | **High (blocks live QA)** | Still open. The live Streamlit page stays on the loading skeleton and never shows the sidebar or **Analyse logs**. | Re-checked at the start of this batch: one more load, still the skeleton after more than a minute. Earlier checks (Batch 1): 7 loads in two sessions. The server health check answered `ok` in the earlier session. | Same as Batch 1: check the page in a normal desktop browser, then the Render logs for the UI service, the API URL the UI is configured with, and WebSocket access. |
+| Q-1 | Medium | Still present. The same High impossible-travel false alarm (`simran`, IN to NL in 20 minutes) appeared in all 10 weeks again. 20 of 20 weeks over both batches. | 10 false-alarm travel incidents this batch, all `suspicious`. | Allow-list known VPN or corporate egress addresses, or lower the severity when only one login of the pair comes from a new country. |
+| Q-2 | Resolved as a one-off so far | The missed attack in week 8 (EVA-05) did not repeat. It was caught in all 10 weeks here. | EVA-05 detected 10/10 by the neural network. Over 20 weeks the miss rate is 1 in 20. | Keep watching in later batches. A low-and-slow download rule would still make this attack independent of one model. |
+| Q-3 | Medium | `suspicious` is still too broad: 40 real incidents and 36 false alarms received it (76 total, 47% false alarms). | Verdict table above. | Give `suspicious` verdicts a reason code or confidence so the analyst can tell the two groups apart. |
+| Q-4 | Low | Three Low "Off-hours privileged login" false alarms per week (30 this batch), all `likely_benign`. About 14% of the incident list. | 30 incidents over 10 weeks. | Collapse Low `likely_benign` incidents into one group or add a hide toggle in the UI. |
+| Q-5 | Low | Legitimate large downloads trigger High exfiltration alerts, all called `suspicious`. 6 this batch (weeks 12, 13, 14, 15, 16, 19). 11 over 20 weeks. | Each of the 6 contains events from the "big legitimate download" case. | Compare with the account's own history over a longer period before using High severity. |
+| Q-6 | Low | Neural-network false alarms: 21 this batch (20 `suspicious`, 1 `likely_benign` in week 15). 14 are deliberate look-alike cases and 7 are ordinary traffic. | See summary. | Raise the network alert level slightly or add a rule-based sanity check. This needs a precision/recall trade-off test, not a guess. |
+| Q-7 | Low | Week 20 had a burst of noise: 9 false-alarm incidents, incident precision 0.609 (lowest of all 20 weeks), 13 Medium incidents. 6 of the false alarms came from the neural network and 3 of those from ordinary traffic. | Week 20 row above. | Look at what was different about seed 20's normal traffic (for example a higher share of unusual but harmless days). If the network flags more unusual days on some weeks, an adaptive threshold or a per-week review may be needed. |
+| M-1 | Info | Not tested: Streamlit tab rendering, Charts, UI response time, the approval buttons, LLM-written reports, Render cold-start behaviour. | See scope. | Repeat in a working browser, and run a small batch with a free LLM key to measure the Verifier rejection rate. |
+
+### Running totals, Batches 1-2 (weeks 1-20)
+
+| Measure | Batch 1 (1-10) | Batch 2 (11-20) | Total (1-20) |
+|---|---|---|---|
+| Logs analysed | 47,938 | 47,926 | 95,864 |
+| Alerts | 236 | 238 | 474 |
+| Incidents | 207 | 207 | 414 |
+| Planted attacks found | 139 / 140 | 140 / 140 | 279 / 280 (99.6%) |
+| False-alarm incidents | 68 | 67 | 135 (33%) |
+| False `likely_attack` verdicts | 0 | 0 | 0 of 200 |
+| Real attacks called `likely_benign` | 0 | 0 | 0 of 279 |
+| `suspicious` that were false alarms | 37 of 76 | 36 of 76 | 73 of 152 (48%) |
+| Reports passing the Verifier first time | 207 / 207 | 207 / 207 | 414 / 414 |
+| Mean event precision / recall | 0.834 / 0.987 | 0.823 / 0.995 | 0.829 / 0.991 |
+
+Note: "real attacks called `likely_benign`" counts the 279 incidents that touch a planted attack across both batches (139 + 140).
+
+### Future Scope
+
+1. **Get the live UI loading**, then repeat these 20 seeds with a real click-through and a stopwatch on **Analyse logs** and **Investigate with agents**.
+2. **Reduce the repeating noise.** Three off-hours Low incidents and one VPN-style travel alert appear in every single week. Grouping them, or allowing known addresses, would remove about a third of the false alarms.
+3. **Teach the neural network the look-alikes.** Most of its false alarms (14 of 21 this batch) are busy days, big legitimate downloads and broken-link days. Adding such days to the normal training data, then re-checking the miss rate on the disguised attacks, is the most direct fix.
+4. **Make `suspicious` more useful.** A reason code or confidence per verdict would separate the 40 real incidents from the 36 false alarms that currently share the label.
+5. **Measure the LLM path** with a free provider: Verifier rejection rate, retry rate and fall-back rate.
+6. **Keep sampling weeks.** The week 8 miss did not repeat in weeks 11-20, but 1 in 20 weeks is still too few weeks to be sure of the true miss rate. Batch 3 (weeks 21-30) will add ten more.
+7. **Keep an eye on the cross-platform test failure** recorded for Week 4 (`test_time_limit` on Windows).
