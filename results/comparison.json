@@ -1,0 +1,247 @@
+{
+ "unit": "one source IP on one day",
+ "test_seeds": "300-319",
+ "sets": {
+  "standard": {
+   "ip_days": 2392,
+   "attack_ip_days": 440,
+   "overall": {
+    "Rules only": {
+     "tp": 440,
+     "fp": 80,
+     "fn": 0,
+     "tn": 1872,
+     "precision": 0.846,
+     "recall": 1.0,
+     "f1": 0.917,
+     "false_positive_rate": 0.041,
+     "attacks_caught": "180/180"
+    },
+    "Isolation Forest": {
+     "tp": 380,
+     "fp": 20,
+     "fn": 60,
+     "tn": 1932,
+     "precision": 0.95,
+     "recall": 0.864,
+     "f1": 0.905,
+     "false_positive_rate": 0.0102,
+     "attacks_caught": "120/180"
+    },
+    "Autoencoder": {
+     "tp": 400,
+     "fp": 12,
+     "fn": 40,
+     "tn": 1940,
+     "precision": 0.971,
+     "recall": 0.909,
+     "f1": 0.939,
+     "false_positive_rate": 0.0061,
+     "attacks_caught": "140/180"
+    },
+    "Hybrid (rules + autoencoder)": {
+     "tp": 440,
+     "fp": 90,
+     "fn": 0,
+     "tn": 1862,
+     "precision": 0.83,
+     "recall": 1.0,
+     "f1": 0.907,
+     "false_positive_rate": 0.0461,
+     "attacks_caught": "180/180"
+    }
+   },
+   "attacks_caught": {
+    "ATK-01 brute_force": {
+     "Rules only": "20/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "ATK-02 credential_stuffing": {
+     "Rules only": "20/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "ATK-03 breach_after_failures": {
+     "Rules only": "20/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "ATK-04 low_and_slow": {
+     "Rules only": "20/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "ATK-05 off_hours_admin_login": {
+     "Rules only": "20/20",
+     "Isolation Forest": "0/20",
+     "Autoencoder": "0/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "ATK-06 endpoint_probing": {
+     "Rules only": "20/20",
+     "Isolation Forest": "0/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "ATK-07 data_exfiltration": {
+     "Rules only": "20/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "ATK-08 impossible_travel": {
+     "Rules only": "20/20",
+     "Isolation Forest": "0/20",
+     "Autoencoder": "0/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "ATK-09 distributed_brute_force": {
+     "Rules only": "20/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    }
+   },
+   "benign_flagged": {}
+  },
+  "hard": {
+   "ip_days": 2052,
+   "attack_ip_days": 100,
+   "overall": {
+    "Rules only": {
+     "tp": 3,
+     "fp": 86,
+     "fn": 97,
+     "tn": 1866,
+     "precision": 0.034,
+     "recall": 0.03,
+     "f1": 0.032,
+     "false_positive_rate": 0.0441,
+     "attacks_caught": "3/100"
+    },
+    "Isolation Forest": {
+     "tp": 80,
+     "fp": 51,
+     "fn": 20,
+     "tn": 1901,
+     "precision": 0.611,
+     "recall": 0.8,
+     "f1": 0.693,
+     "false_positive_rate": 0.0261,
+     "attacks_caught": "80/100"
+    },
+    "Autoencoder": {
+     "tp": 100,
+     "fp": 52,
+     "fn": 0,
+     "tn": 1900,
+     "precision": 0.658,
+     "recall": 1.0,
+     "f1": 0.794,
+     "false_positive_rate": 0.0266,
+     "attacks_caught": "100/100"
+    },
+    "Hybrid (rules + autoencoder)": {
+     "tp": 100,
+     "fp": 130,
+     "fn": 0,
+     "tn": 1822,
+     "precision": 0.435,
+     "recall": 1.0,
+     "f1": 0.606,
+     "false_positive_rate": 0.0666,
+     "attacks_caught": "100/100"
+    }
+   },
+   "attacks_caught": {
+    "EVA-01 quiet_takeover": {
+     "Rules only": "3/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "EVA-02 slow_credential_stuffing": {
+     "Rules only": "0/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "EVA-03 slow_endpoint_scan": {
+     "Rules only": "0/20",
+     "Isolation Forest": "0/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "EVA-04 very_slow_brute_force": {
+     "Rules only": "0/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "EVA-05 insider_trickle_download": {
+     "Rules only": "0/20",
+     "Isolation Forest": "20/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    }
+   },
+   "benign_flagged": {
+    "big_legit_download": {
+     "Rules only": "6/20",
+     "Isolation Forest": "7/20",
+     "Autoencoder": "20/20",
+     "Hybrid (rules + autoencoder)": "20/20"
+    },
+    "broken_links": {
+     "Rules only": "0/20",
+     "Isolation Forest": "4/20",
+     "Autoencoder": "3/20",
+     "Hybrid (rules + autoencoder)": "3/20"
+    },
+    "busy_day": {
+     "Rules only": "0/20",
+     "Isolation Forest": "5/20",
+     "Autoencoder": "11/20",
+     "Hybrid (rules + autoencoder)": "11/20"
+    },
+    "forgotten_password": {
+     "Rules only": "0/20",
+     "Isolation Forest": "16/20",
+     "Autoencoder": "5/20",
+     "Hybrid (rules + autoencoder)": "5/20"
+    }
+   }
+  }
+ },
+ "bottleneck": [
+  {
+   "bottleneck": 1,
+   "validation_loss": 0.3307,
+   "standard_f1": 0.937,
+   "standard_recall": 0.909,
+   "hard_f1": 0.763,
+   "hard_recall": 1.0
+  },
+  {
+   "bottleneck": 3,
+   "validation_loss": 0.0405,
+   "standard_f1": 0.939,
+   "standard_recall": 0.909,
+   "hard_f1": 0.794,
+   "hard_recall": 1.0
+  },
+  {
+   "bottleneck": 6,
+   "validation_loss": 0.0017,
+   "standard_f1": 0.932,
+   "standard_recall": 0.909,
+   "hard_f1": 0.752,
+   "hard_recall": 1.0
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+# Only needed on your own computer: training, model comparison and tests
+-r requirements.txt
+torch>=2.3
+scikit-learn>=1.5
+pytest>=8.0

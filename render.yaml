@@ -1,0 +1,37 @@
+# Render Blueprint: creates the backend and the web page together on the free plan.
+services:
+  - type: web
+    name: cyber-log-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: API_TOKEN
+        generateValue: true
+      - key: LLM_DAILY_LIMIT
+        value: "50"
+      - key: GROQ_API_KEY        # optional, Render asks for it; leave empty to stay offline
+        sync: false
+  - type: web
+    name: cyber-log-ui
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: API_URL
+        fromService:
+          type: web
+          name: cyber-log-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: API_TOKEN
+        fromService:
+          type: web
+          name: cyber-log-api
+          envVarKey: API_TOKEN
