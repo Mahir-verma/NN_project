@@ -13,7 +13,7 @@ from datetime import timedelta
 
 import pandas as pd
 
-import generate_logs as G
+from data_generation import generate_logs as G
 
 UA = "Mozilla/5.0 (Windows NT 10.0) Chrome/120"
 

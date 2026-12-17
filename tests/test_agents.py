@@ -5,14 +5,14 @@ import json
 import pandas as pd
 import pytest
 
-import agents
-import llm
-from agents import MAX_TOOL_STEPS, check_report, investigate_incident
-from attack_variants import generate_hard
-from detection import load_logs
-from pipeline import run_pipeline
-from summarize import build_facts
-from tools import ToolRefused, run_tool
+from ai_agents import agents
+from ai_agents import llm
+from ai_agents.agents import MAX_TOOL_STEPS, check_report, investigate_incident
+from data_generation.attack_variants import generate_hard
+from rules.detection import load_logs
+from rules.pipeline import run_pipeline
+from ai_agents.summarize import build_facts
+from ai_agents.tools import ToolRefused, run_tool
 
 GOOD = {"verdict": "likely_attack", "reason": "The password was guessed.", "what_happened": ["The account 'priya' was entered from 203.0.113.88."],
         "actions": [{"action": "BLOCK_IP", "target": "203.0.113.88", "reason": "Attacker address."}]}

@@ -1,7 +1,7 @@
 """Evaluate the agent workflow (offline engine by default).
 
-    python evaluate_agents.py                    # offline, seeds 300-309
-    python evaluate_agents.py --provider groq --weeks 1 --incidents 6
+    python -m evaluation.evaluate_agents                    # offline, seeds 300-309
+    python -m evaluation.evaluate_agents --provider groq --weeks 1 --incidents 6
         # needs GROQ_API_KEY; about 5 LLM calls per incident. Waits when the free limit is reached, so it is slow.
 
 Measures: task completion, tool-use correctness, verdict quality against the labels, failure handling,
@@ -12,13 +12,13 @@ import copy
 import json
 import os
 
-import agents
-import llm
-from agents import MAX_TOOL_STEPS, check_report, investigate_incident
-from attack_variants import generate_hard
-from detection import load_logs
-from pipeline import run_pipeline
-from summarize import build_facts
+from ai_agents import agents
+from ai_agents import llm
+from ai_agents.agents import MAX_TOOL_STEPS, check_report, investigate_incident
+from data_generation.attack_variants import generate_hard
+from rules.detection import load_logs
+from rules.pipeline import run_pipeline
+from ai_agents.summarize import build_facts
 
 FAULTS = {
     "invented address": lambda r, i: r["what_happened"].append("Traffic also came from 8.8.8.8."),

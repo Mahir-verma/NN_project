@@ -17,8 +17,8 @@ import time
 import httpx
 from dotenv import load_dotenv
 
-# On your own computer, keys can live in a private .env file next to this one (git ignores it).
-load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
+# On your own computer, keys can live in a private .env file in the main project folder (git ignores it).
+load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 PROVIDERS = {
     "groq": ("https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "openai/gpt-oss-20b"),

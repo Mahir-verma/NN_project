@@ -17,17 +17,17 @@ from fastapi.responses import PlainTextResponse
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field, ValidationError
 
-import llm
-import store
-from agents import investigate_incident, report_markdown
-from attack_variants import generate_hard
-from config import Config
-from detection import load_logs
-from evaluate import evaluate
-from generate_logs import generate
-from pipeline import run_pipeline
-from report import render_report
-from summarize import summarize_incident
+from ai_agents import llm
+from backend import store
+from ai_agents.agents import investigate_incident, report_markdown
+from data_generation.attack_variants import generate_hard
+from rules.config import Config
+from rules.detection import load_logs
+from evaluation.evaluate import evaluate
+from data_generation.generate_logs import generate
+from rules.pipeline import run_pipeline
+from backend.report import render_report
+from ai_agents.summarize import summarize_incident
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_BYTES, MAX_ROWS, MAX_ANALYSES = 5_000_000, 50_000, 10

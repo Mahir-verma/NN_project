@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 def test_investigated_incident_stays_open(tmp_path, monkeypatch):
     testing = pytest.importorskip("streamlit.testing.v1")
     import httpx
-    import llm  # noqa: F401  (reads .env first, so the keys can be cleared)
+    from ai_agents import llm  # noqa: F401  (reads .env first, so the keys can be cleared)
     for k in ("API_TOKEN", "GROQ_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "ENABLE_OLLAMA"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("DB_PATH", str(tmp_path / "app.db"))

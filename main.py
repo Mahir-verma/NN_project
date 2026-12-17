@@ -12,15 +12,15 @@ import os
 
 import pandas as pd
 
-from config import Config
-from detection import load_logs
-from evaluate import evaluate
-from generate_logs import generate
-from pipeline import DETECTORS, run_pipeline
-from report import render_report
-from summarize import summarize_incident
-import llm
-from agents import investigate_incident, report_markdown
+from rules.config import Config
+from rules.detection import load_logs
+from evaluation.evaluate import evaluate
+from data_generation.generate_logs import generate
+from rules.pipeline import DETECTORS, run_pipeline
+from backend.report import render_report
+from ai_agents.summarize import summarize_incident
+from ai_agents import llm
+from ai_agents.agents import investigate_incident, report_markdown
 
 
 def main():

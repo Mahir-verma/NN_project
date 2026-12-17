@@ -33,7 +33,7 @@ LLM_KEYS = ("GROQ_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "ENABLE_OLLAM
 @pytest.fixture()
 def no_keys(monkeypatch):
     """Remove every secret from the environment (llm.py may have loaded a local .env file)."""
-    import llm  # noqa: F401  (import first, so a .env file is read before we clear the keys)
+    from ai_agents import llm  # noqa: F401  (import first, so a .env file is read before we clear the keys)
     for k in LLM_KEYS:
         monkeypatch.delenv(k, raising=False)
 
@@ -89,8 +89,11 @@ def test_required_project_file_exists(path):
 
 
 # ============================================================ 2. imports
-SERVING_MODULES = ["config", "detection", "features", "autoencoder", "incidents", "pipeline", "evaluate", "generate_logs",
-                   "attack_variants", "summarize", "tools", "llm", "agents", "report", "store", "api"]
+SERVING_MODULES = ["rules.config", "rules.detection", "neural_network.features", "neural_network.autoencoder", "rules.incidents",
+                   "rules.pipeline", "evaluation.evaluate", "data_generation.generate_logs", "data_generation.attack_variants",
+                   "ai_agents.summarize", "ai_agents.tools", "ai_agents.llm", "ai_agents.agents", "backend.report",
+                   "backend.store", "api"]
+PROJECT_PACKAGES = {m.split(".")[0] for m in SERVING_MODULES}
 
 
 @pytest.mark.parametrize("module", SERVING_MODULES)
@@ -109,7 +112,7 @@ def test_server_starts_without_pytorch_or_scikit_learn():
 
 def test_every_script_is_valid_python():
     """Includes app.py, main.py, train_autoencoder.py and compare_models.py, which cannot be imported without extra packages."""
-    files = sorted(ROOT.glob("*.py")) + sorted((ROOT / "tests").glob("*.py"))
+    files = [f for folder in (".", "tests", *sorted(PROJECT_PACKAGES - {"api"})) for f in sorted((ROOT / folder).glob("*.py"))]
     assert len(files) >= 25
     for f in files:
         ast.parse(f.read_text(encoding="utf-8"), filename=str(f))
@@ -120,7 +123,7 @@ def test_web_page_only_talks_to_the_backend_through_http():
     tree = ast.parse((ROOT / "app.py").read_text(encoding="utf-8"))
     imported = {n.names[0].name.split(".")[0] if isinstance(n, ast.Import) else (n.module or "").split(".")[0]
                 for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))}
-    assert not imported & set(SERVING_MODULES), f"app.py imports backend modules: {imported & set(SERVING_MODULES)}"
+    assert not imported & PROJECT_PACKAGES, f"app.py imports backend modules: {imported & PROJECT_PACKAGES}"
     assert "httpx" in imported
 
 
@@ -130,7 +133,7 @@ def test_command_line_help_runs():
 
 
 def test_log_generator_command_writes_both_files(tmp_path):
-    out = subprocess.run([sys.executable, "generate_logs.py", "--seed", "1", "--out", str(tmp_path)], cwd=ROOT,
+    out = subprocess.run([sys.executable, "-m", "data_generation.generate_logs", "--seed", "1", "--out", str(tmp_path)], cwd=ROOT,
                          capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr[-500:]
     assert (tmp_path / "logs.csv").is_file() and (tmp_path / "ground_truth.csv").is_file()
@@ -139,12 +142,12 @@ def test_log_generator_command_writes_both_files(tmp_path):
 
 # ============================================================ 3. environment variables and secrets
 def test_no_llm_is_available_without_keys(no_keys):
-    import llm
+    from ai_agents import llm
     assert llm.available() == []
 
 
 def test_llm_available_lists_only_providers_that_have_a_key(no_keys, monkeypatch):
-    import llm
+    from ai_agents import llm
     monkeypatch.setenv("GROQ_API_KEY", "k")
     assert llm.available() == ["groq"]
     monkeypatch.setenv("GEMINI_API_KEY", "k")
@@ -156,7 +159,7 @@ def test_llm_available_lists_only_providers_that_have_a_key(no_keys, monkeypatch
 
 
 def test_asking_an_llm_without_a_key_gives_a_clear_error(no_keys):
-    import llm
+    from ai_agents import llm
     with pytest.raises(llm.LLMError, match="GROQ_API_KEY is not set"):
         llm.ask_json("groq", "system", "user")
     with pytest.raises(llm.LLMError, match="unknown provider"):
@@ -164,7 +167,7 @@ def test_asking_an_llm_without_a_key_gives_a_clear_error(no_keys):
 
 
 def test_every_secret_the_code_reads_is_documented_in_env_example():
-    import llm
+    from ai_agents import llm
     text = (ROOT / ".env.example").read_text(encoding="utf-8")
     wanted = {key for _, key, _ in llm.PROVIDERS.values() if key} | {"API_TOKEN", "API_URL", "LLM_MODEL", "LLM_DAILY_LIMIT"}
     missing = [k for k in sorted(wanted) if not re.search(rf"^{k}=", text, re.M)]
@@ -209,7 +212,7 @@ def sample():
 
 
 def test_sample_logs_have_the_documented_columns(sample):
-    from generate_logs import COLUMNS
+    from data_generation.generate_logs import COLUMNS
     logs, _ = sample
     assert list(logs.columns) == COLUMNS
     assert len(logs) >= 1000 and not logs[["timestamp", "source_ip", "username", "event_type", "status"]].isna().any().any()
@@ -218,7 +221,7 @@ def test_sample_logs_have_the_documented_columns(sample):
 def test_sample_logs_are_exactly_what_the_generator_makes_for_seed_42(sample):
     """If this fails, data/logs.csv was edited or regenerated with another seed; re-run `python main.py`."""
     import io
-    from generate_logs import generate
+    from data_generation.generate_logs import generate
     expected = pd.read_csv(io.StringIO(generate(42)[0].to_csv(index=False)))
     pd.testing.assert_frame_equal(sample[0], expected)
 
@@ -239,15 +242,15 @@ def test_sample_logs_use_only_reserved_documentation_addresses(sample):
 
 
 def test_sample_logs_stay_inside_the_generated_week(sample):
-    from detection import load_logs
-    from generate_logs import DAYS, START
+    from rules.detection import load_logs
+    from data_generation.generate_logs import DAYS, START
     df = load_logs(sample[0])
     assert df["timestamp"].min() >= pd.Timestamp(START)
     assert df["timestamp"].max() < pd.Timestamp(START) + pd.Timedelta(days=DAYS)
 
 
 def test_load_logs_adds_the_helper_columns_the_rules_need(sample):
-    from detection import load_logs
+    from rules.detection import load_logs
     df = load_logs(sample[0])
     for col in ("is_failed_login", "is_success_login", "is_not_found"):
         assert df[col].dtype == bool and df[col].any()
@@ -278,7 +281,7 @@ def test_model_scaling_values_are_usable(weights):
 
 
 def test_model_features_match_the_features_module_and_training_record(weights):
-    from features import NAMES
+    from neural_network.features import NAMES
     meta = json.loads((ROOT / "model" / "training.json").read_text(encoding="utf-8"))
     assert [str(n) for n in weights["features"]] == NAMES == meta["features"]
 
@@ -300,9 +303,9 @@ def test_training_record_agrees_with_the_weights_file(weights):
 
 
 def test_model_loads_and_scores_the_sample_week_without_pytorch(sample):
-    from autoencoder import load_model
-    from detection import load_logs
-    from features import build_features
+    from neural_network.autoencoder import load_model
+    from rules.detection import load_logs
+    from neural_network.features import build_features
     X = build_features(load_logs(sample[0]))
     score = load_model().score(X)
     assert score.shape == (len(X),) and np.isfinite(score).all() and (score >= 0).all()
@@ -310,7 +313,7 @@ def test_model_loads_and_scores_the_sample_week_without_pytorch(sample):
 
 
 def test_model_refuses_to_load_when_the_feature_list_changed(weights, tmp_path):
-    from autoencoder import Autoencoder
+    from neural_network.autoencoder import Autoencoder
     arrays = {k: weights[k] for k in weights.files}
     arrays["features"] = np.array(["renamed"] + [str(n) for n in weights["features"]][1:])
     bad = tmp_path / "bad_model.npz"
@@ -321,7 +324,7 @@ def test_model_refuses_to_load_when_the_feature_list_changed(weights, tmp_path):
 
 # ============================================================ 6. configuration defaults and the database file
 def test_default_thresholds_match_the_readme_and_report():
-    from config import SEVERITIES, Config
+    from rules.config import SEVERITIES, Config
     c = Config()
     assert (c.bf_threshold, c.bf_window_min) == (10, 5)
     assert (c.cs_unique_users, c.cs_window_min) == (6, 10)
@@ -338,7 +341,7 @@ def test_default_thresholds_match_the_readme_and_report():
 
 
 def test_database_is_created_on_first_use_with_both_tables(tmp_path, monkeypatch):
-    import store
+    from backend import store
     db = tmp_path / "fresh.db"
     monkeypatch.setenv("DB_PATH", str(db))
     assert not db.exists()

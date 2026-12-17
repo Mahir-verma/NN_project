@@ -5,7 +5,7 @@ attack scenarios and a few benign look-alikes (night-shift admin, VPN user) that
 detector earn its precision score. Everything uses reserved documentation IP ranges
 (RFC 5737), so no real address is ever involved.
 
-    python generate_logs.py --seed 42 --out data
+    python -m data_generation.generate_logs --seed 42 --out data
 """
 import argparse
 import math

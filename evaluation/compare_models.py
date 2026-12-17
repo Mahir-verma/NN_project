@@ -1,7 +1,7 @@
 """Compare the approaches on test weeks that no model was trained or tuned on (seeds 300-319).
 
     pip install -r requirements-train.txt
-    python compare_models.py
+    python -m evaluation.compare_models
 
 Unit of scoring: one (source IP, day). It is 'attack' if it contains at least one attack event, and
 'flagged' if any alert's evidence falls on it. Every approach is scored on exactly the same rows.
@@ -19,15 +19,15 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 
-import train_autoencoder as T
-from attack_variants import generate_hard
-from autoencoder import load_model
-from detection import load_logs, run_all_rules
-from features import build_features, to_matrix
-from generate_logs import generate
+from neural_network import train_autoencoder as T
+from data_generation.attack_variants import generate_hard
+from neural_network.autoencoder import load_model
+from rules.detection import load_logs, run_all_rules
+from neural_network.features import build_features, to_matrix
+from data_generation.generate_logs import generate
 
 TEST_SEEDS = range(300, 320)
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def scenario(s, kind):

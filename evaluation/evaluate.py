@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from config import SEVERITY_RANK
+from rules.config import SEVERITY_RANK
 
 
 def _safe_div(a, b):

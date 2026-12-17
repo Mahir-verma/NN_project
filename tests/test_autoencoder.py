@@ -2,13 +2,13 @@
 import numpy as np
 import pytest
 
-from attack_variants import generate_hard
-from autoencoder import anomaly_alerts, load_model
-from detection import load_logs
-from evaluate import evaluate
-from features import NAMES, build_features, to_matrix
-from generate_logs import generate
-from pipeline import run_pipeline
+from data_generation.attack_variants import generate_hard
+from neural_network.autoencoder import anomaly_alerts, load_model
+from rules.detection import load_logs
+from evaluation.evaluate import evaluate
+from neural_network.features import NAMES, build_features, to_matrix
+from data_generation.generate_logs import generate
+from rules.pipeline import run_pipeline
 
 
 @pytest.fixture(scope="module")
@@ -19,7 +19,7 @@ def hard():
 
 def test_numpy_model_matches_pytorch():
     torch = pytest.importorskip("torch")
-    from train_autoencoder import make_net
+    from neural_network.train_autoencoder import make_net
     m, net = load_model(), make_net()
     linear = [x for x in net if isinstance(x, torch.nn.Linear)]
     with torch.no_grad():

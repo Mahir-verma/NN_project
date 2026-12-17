@@ -2,12 +2,12 @@
 import pandas as pd
 import pytest
 
-from config import Config
-from detection import load_logs, run_all_rules
-from evaluate import evaluate
-from generate_logs import generate
-from incidents import build_incidents
-from pipeline import run_pipeline
+from rules.config import Config
+from rules.detection import load_logs, run_all_rules
+from evaluation.evaluate import evaluate
+from data_generation.generate_logs import generate
+from rules.incidents import build_incidents
+from rules.pipeline import run_pipeline
 
 T0 = pd.Timestamp("2026-11-02 10:00:00")
 

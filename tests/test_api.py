@@ -2,8 +2,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-import llm  # noqa: F401  (reads .env now, so the fixture below can clear the keys)
-from generate_logs import generate
+from ai_agents import llm  # noqa: F401  (reads .env now, so the fixture below can clear the keys)
+from data_generation.generate_logs import generate
 
 HEAD = "timestamp,source_ip,username,event_type,status\n"
 

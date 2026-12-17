@@ -1,7 +1,7 @@
 """Train the autoencoder with PyTorch.
 
     pip install -r requirements-train.txt
-    python train_autoencoder.py
+    python -m neural_network.train_autoencoder
 
 The network learns to copy NORMAL days through a narrow 3-number bottleneck. Attack days do not follow
 the normal pattern, so they are copied badly: a large copying error means 'unusual'.
@@ -22,14 +22,14 @@ import pandas as pd
 import torch
 from torch import nn
 
-from detection import load_logs
-from features import NAMES, build_features, to_matrix
-from generate_logs import generate
+from rules.detection import load_logs
+from neural_network.features import NAMES, build_features, to_matrix
+from data_generation.generate_logs import generate
 
 TRAIN_SEEDS, VAL_SEEDS = range(100, 130), range(200, 215)
 HIDDEN, BOTTLENECK, MAX_EPOCHS, PATIENCE, LR, BATCH = 16, 3, 400, 30, 1e-3, 64
 QUANTILE = 0.99
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def normal_features(seeds):

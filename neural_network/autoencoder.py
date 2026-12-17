@@ -12,10 +12,10 @@ from functools import lru_cache
 import numpy as np
 import pandas as pd
 
-from detection import Alert
-from features import FEATURES, NAMES, build_features, evidence_events, to_matrix
+from rules.detection import Alert
+from neural_network.features import FEATURES, NAMES, build_features, evidence_events, to_matrix
 
-MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "autoencoder.npz")
+MODEL_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "model", "autoencoder.npz")
 
 
 class Autoencoder:

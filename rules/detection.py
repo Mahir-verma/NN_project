@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from config import Config
+from rules.config import Config
 
 REQUIRED_COLUMNS = ["timestamp", "source_ip", "username", "event_type", "status"]
 OPTIONAL_DEFAULTS = {"endpoint": "", "http_status": 0, "bytes_sent": 0, "country": "UNK", "user_agent": ""}

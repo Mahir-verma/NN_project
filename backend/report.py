@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from config import SEVERITIES
+from rules.config import SEVERITIES
 
 
 def _pct(x):

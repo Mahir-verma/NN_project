@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import pandas as pd
 
-from autoencoder import load_model
-from features import FEATURES, NAMES, build_features
+from neural_network.autoencoder import load_model
+from neural_network.features import FEATURES, NAMES, build_features
 
 
 def _t(x):

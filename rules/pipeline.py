@@ -1,10 +1,10 @@
 """One function that turns a log DataFrame into alerts and incidents (shared by CLI and API)."""
 from __future__ import annotations
 
-from autoencoder import anomaly_alerts
-from config import Config
-from detection import run_all_rules
-from incidents import build_incidents
+from neural_network.autoencoder import anomaly_alerts
+from rules.config import Config
+from rules.detection import run_all_rules
+from rules.incidents import build_incidents
 
 DETECTORS = ("rules", "autoencoder", "hybrid")
 

@@ -19,9 +19,9 @@ import json
 import re
 import time
 
-import llm
-from summarize import REASONS, build_facts
-from tools import ToolRefused, describe_tools, run_tool
+from ai_agents import llm
+from ai_agents.summarize import REASONS, build_facts
+from ai_agents.tools import ToolRefused, describe_tools, run_tool
 
 MAX_TOOL_STEPS = 5
 TIME_LIMIT_S = 90

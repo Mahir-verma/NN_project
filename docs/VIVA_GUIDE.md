@@ -68,7 +68,7 @@ Split it however you like, but **both** must be able to explain everything, and 
 | Member 1: data and model | Member 2: agents and product |
 |---|---|
 | `features.py`, `train_autoencoder.py`, `compare_models.py` | `agents.py`, `tools.py`, `llm.py`, `api.py`, `app.py` |
-| Retrain; try another middle size or learning rate; write down the result | Get an LLM key; run `evaluate_agents.py --provider groq --weeks 1 --incidents 6`; write down the result |
+| Retrain; try another middle size or learning rate; write down the result | Get an LLM key; run `python -m evaluation.evaluate_agents --provider groq --weeks 1 --incidents 6`; write down the result |
 | Add one new disguised attack and its test | Deploy on Render; add one improvement to the page |
 
 These are real pieces of work, so they also give each of you real commits.

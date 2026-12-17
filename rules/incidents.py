@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pandas as pd
 
-from config import Config, SEVERITY_RANK
-from detection import MITRE
+from rules.config import Config, SEVERITY_RANK
+from rules.detection import MITRE
 
 # First match wins: most serious interpretation first.
 CATEGORIES = [

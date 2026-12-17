@@ -27,21 +27,21 @@ investigates each incident with **four AI agents**, and proposes defensive actio
 flowchart TD
     U[User] --> UI[Streamlit page<br/>app.py]
     UI -- HTTP --> API[FastAPI backend<br/>api.py]
-    API --> L[Read and clean logs<br/>detection.py]
-    L --> R[Nine rules<br/>detection.py]
-    L --> F[10 features per address per day<br/>features.py]
-    F --> N[Autoencoder 10-16-3-16-10<br/>autoencoder.py]
-    R --> G[Group alerts into incidents<br/>incidents.py]
+    API --> L[Read and clean logs<br/>rules/detection.py]
+    L --> R[Nine rules<br/>rules/detection.py]
+    L --> F[10 features per address per day<br/>neural_network/features.py]
+    F --> N[Autoencoder 10-16-3-16-10<br/>neural_network/autoencoder.py]
+    R --> G[Group alerts into incidents<br/>rules/incidents.py]
     N --> G
     G --> T[Triage agent]
     T --> I[Investigator agent]
-    I <--> K[Six read-only tools<br/>tools.py]
+    I <--> K[Six read-only tools<br/>ai_agents/tools.py]
     I --> W[Report Writer agent]
     W --> V{Verifier<br/>code checks}
     V -- failed: one retry --> W
     V -- passed --> H[Human approves or rejects]
     H --> D[(SQLite: decisions<br/>and audit log)]
-    M[LLM: optional<br/>llm.py] -.-> T & I & W
+    M[LLM: optional<br/>ai_agents/llm.py] -.-> T & I & W
 ```
 
 **Main workflow:** logs are loaded and cleaned, rules and network raise alerts, alerts sharing an address or account
@@ -69,9 +69,9 @@ Other commands:
 ```bash
 python main.py --agents                  # everything on the command line, report in outputs/
 pip install -r requirements-train.txt    # PyTorch, scikit-learn, pytest
-python train_autoencoder.py              # train the network again (about 20 seconds)
-python compare_models.py                 # comparison tables -> results/comparison.json
-python evaluate_agents.py                # agent evaluation -> results/agents_offline.json
+python -m neural_network.train_autoencoder   # train the network again (about 20 seconds)
+python -m evaluation.compare_models         # comparison tables -> results/comparison.json
+python -m evaluation.evaluate_agents        # agent evaluation -> results/agents_offline.json
 python -m pytest                         # all tests
 ```
 
@@ -163,15 +163,24 @@ attack, so human approval is still needed. These are small samples.
 
 ## Files
 
-| File | Job |
-|---|---|
-| `generate_logs.py`, `attack_variants.py` | Synthetic data |
-| `detection.py`, `config.py`, `incidents.py`, `pipeline.py` | Rules, thresholds, grouping |
-| `features.py`, `train_autoencoder.py`, `autoencoder.py`, `model/` | Neural network |
-| `agents.py`, `tools.py`, `llm.py`, `summarize.py` | Agents, tools, LLM client, offline text |
-| `api.py`, `store.py`, `app.py`, `report.py`, `main.py` | Backend, storage, web page, report, command line |
-| `evaluate.py`, `compare_models.py`, `evaluate_agents.py`, `results/`, `tests/` | Evaluation |
-| `docs/REPORT.md`, `docs/VIVA_GUIDE.md` | Technical report, presentation and viva preparation |
+Three files to start the project, and one folder for each part.
+
+```
+app.py              FRONTEND: the web page (Streamlit)
+api.py              BACKEND: the endpoints (FastAPI)
+main.py             runs everything from the command line
+
+data_generation/    generate_logs.py (normal week + 9 attacks), attack_variants.py (disguised attacks)
+rules/              config.py (limits), detection.py (9 rules), incidents.py (grouping), pipeline.py (runs the steps)
+neural_network/     features.py (10 inputs), train_autoencoder.py (PyTorch training), autoencoder.py (alerts)
+ai_agents/          agents.py (4 agents), tools.py (6 tools), llm.py (Groq and others), summarize.py (facts and offline text)
+backend/            store.py (SQLite: decisions), report.py (downloadable report)
+evaluation/         evaluate.py (scores one week), compare_models.py (4 approaches), evaluate_agents.py (agents)
+
+model/              the trained network             data/      demo logs and answer key
+results/            saved evaluation results        tests/     automatic tests
+docs/               report and viva guide           render.yaml, requirements.txt   deployment
+```
 
 ## Contributions and AI disclosure
 
