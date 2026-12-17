@@ -151,3 +151,19 @@ def test_verifier_accepts_typographic_text_but_still_catches_wrong_facts(case):
     assert problems("There were 404 failed logins.")                     # 404 used as a made-up count
     assert problems("The account \u2018bob_fake\u2019 was used.")
     assert problems("It happened.", "'admin'")                           # account outside this incident
+
+
+def test_llm_client_retries_once_when_the_model_tries_to_run_a_tool_itself(monkeypatch):
+    class R:
+        headers = {}
+        def __init__(self, code):
+            self.status_code = code
+        def json(self):
+            return ({"choices": [{"message": {"content": '{"a": 1}'}}]} if self.status_code == 200
+                    else {"error": {"code": "tool_use_failed"}})
+    sent, answers = [], [R(400), R(200), R(400), R(400)]
+    monkeypatch.setenv("GROQ_API_KEY", "k")
+    monkeypatch.setattr(llm.httpx, "post", lambda url, **kw: sent.append(len(kw["json"]["messages"])) or answers.pop(0))
+    assert llm.ask_json("groq", "s", "u") == {"a": 1} and sent == [2, 3]
+    with pytest.raises(llm.LLMError, match="tool_use_failed"):
+        llm.ask_json("groq", "s", "u")

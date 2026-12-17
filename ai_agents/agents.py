@@ -155,9 +155,10 @@ class Workflow:
                 self.log("Investigator", self.provider, "stopped", "time limit reached", ok=False)
                 break
             refused = [t["detail"] for t in self.trace if t["action"] == "tool refused"]
-            out = self.ask("Investigator", "ROLE: Investigator agent. Choose ONE new tool call that best answers an open question, or stop if the evidence is enough.\n"
+            out = self.ask("Investigator", "ROLE: Investigator agent. Name the ONE log lookup that best answers an open question, or stop if the evidence is enough.\n"
                            'Return {"tool": name, "args": {...}, "why": short reason} or {"done": true}.\n'
-                           f"TOOLS:\n{describe_tools()}\nQUESTIONS: {json.dumps(triage['questions'])}\n"
+                           "You cannot run functions yourself: write your choice as JSON text and the program runs it.\n"
+                           f"LOOKUPS:\n{describe_tools()}\nQUESTIONS: {json.dumps(triage['questions'])}\n"
                            f"INCIDENT:\n{compact(self.brief)}\nREFUSED CALLS, do not repeat: {compact(refused)}\nEVIDENCE SO FAR:\n{compact(self.evidence)}")
             if out is not None and not (out.get("done") and not self.evidence):
                 if out.get("done"):

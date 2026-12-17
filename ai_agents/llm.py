@@ -99,8 +99,9 @@ def ask_json(provider: str, system: str, user: str, timeout: float = 30, max_wai
                 raise LLMError(f"{provider} free limit reached, try again in {wait:.0f} s (HTTP 429{_error_code(r)})")
             time.sleep(wait)
             continue
-        if r.status_code == 400 and bad_json_retry and "json_validate_failed" in _error_code(r):
-            bad_json_retry = False              # the model produced broken JSON; one more try
+        if r.status_code == 400 and bad_json_retry and _error_code(r) in (", json_validate_failed", ", tool_use_failed"):
+            bad_json_retry = False              # broken JSON, or the model tried to run a tool itself; one more try
+            body["messages"] = [*body["messages"], {"role": "user", "content": "Do not call any function. Reply with the JSON object as plain text."}]
             continue
         if r.status_code != 200:
             raise LLMError(f"{provider} answered with HTTP {r.status_code}{_error_code(r)}")
